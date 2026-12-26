@@ -1,0 +1,901 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,placeins}
+\definecolor{ink}{HTML}{124E5B}
+\usepackage[colorlinks,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\EU}{\mathrm{EU}}
+\newcommand{\conv}{\mathrm{conv}}
+\newcommand{\lcm}{\mathrm{lcm}}
+\renewcommand{\vec}[1]{\mathbf{#1}}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\hypersetup{
+  pdftitle={Polyhedral Characterization of Chemical Graphs of Maximum Degree Four and Phase Transitions of the Variable Euler--Sombor Index},
+  pdfauthor={Wangchaohong Ke}
+}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Polyhedral Characterization of Chemical Graphs of Maximum\\
+Degree Four and Phase Transitions of the Variable Euler--Sombor Index}\\[10pt]
+{\large Wangchaohong Ke}\\[4pt]
+{\small School of Chemistry and Molecular Engineering, East China University of\\
+Science and Technology, 130 Meilong Road, Shanghai 200237, China\\[2pt]
+\href{mailto:kewangchaohong@gmail.com}{kewangchaohong@gmail.com}\quad
+\href{https://orcid.org/0009-0005-2875-719X}{ORCID 0009-0005-2875-719X}}\\[4pt]
+{\small December 26, 2026}
+\end{center}
+
+\begin{abstract}\raggedright
+We develop an exact polyhedral theory for the edge-degree count vectors
+$v=(m_{12},m_{13},m_{14},m_{22},m_{23},m_{24},m_{33},m_{34},m_{44})\in\mathbb{Z}_{\ge0}^9$
+of connected simple chemical graphs with maximum degree $\Delta(G)\le4$,
+order $n\ge3$, and cyclomatic number $k=|E|-n+1\ge0$, extending the
+subcubic ($\Delta\le3$) framework of Dusollier et al.\ and
+\emph{ChemicHull} to the organic carbon-skeleton regime. First, we give a
+self-contained necessary and sufficient characterization of connected
+realizable vectors via simplicity capacities and disjoint degree-subset
+excess inequalities. Second, we determine the exact normalized asymptotic
+polytopes: $P^0$ (fixed $k$ or $k=o(n)$) is $7$-dimensional with $14$
+facets and $23$ extreme points, while $P^*$ (unrestricted $k$) is
+$8$-dimensional with $15$ facets and $28$ extreme points, verified both by
+Normaliz and by independent integer basis enumeration over all
+$\binom{14}{7}=3432$ and $\binom{15}{8}=6435$ bases. Third, we prove that
+for chemical unicyclic graphs, $P_{n,1}/n=P^0$ holds if and only if
+$360360\mid n$, and that for every fixed $k$ the extreme points of
+$P_{n,k}$ eventually decompose into affine families modulo the minimal
+common modulus $L=360360$. Computer-assisted block decomposition and
+integer lifting establish lower bounds of $9$, $14$, and $72$ persistent
+facets for $k=0,1,2$ starting at $n=26,21,16$, respectively.
+
+As a direct application, we completely resolve both open questions posed
+in our companion study of the variable Euler--Sombor index $\EU_\lambda$
+on $\lambda\in(-1,0)$. For all feasible $(n,k)$ with order and cyclomatic
+number fixed alone, both the maximizing and minimizing edge-degree vectors
+remain strictly unique and constant across the entire half-open interval
+$-1\le\lambda<2$, ruling out global transitions in $(-1,0)$ (with all
+$20$ small-order maximum exceptions for $n\le16$ catalogued). Conversely,
+prescribing a $2$-core $H_p$ obtained from $K_4$ by attaching a path of
+length $p+1$ across one edge ($k=4$, $n=p+6$, $p\ge3$) forces a genuine
+maximizer transition inside $(-1,0)$ at the exact rational parameter
+$\lambda_*=-16802/22513\approx-0.746324$. We also record the complete
+asymptotic phase diagram on $P^0$ (exact switch at
+$\lambda_0=(8\sqrt{22}-85)/28$) and a $14$-index BID benchmark. Key
+graph-theoretic bounds, analytic inequalities, and exact root arguments
+are verified in Lean~4.36.0 ($22$ declarations, standard axioms only),
+alongside $1{,}425{,}782$ enumerated vectors and integer-enclosure
+certificates.
+\end{abstract}
+
+\noindent{\small\textbf{Keywords:} chemical graph; edge-degree polytope;
+joint degree matrix; variable Euler--Sombor index; phase transition;
+bond incident degree index; Lean~4.}
+
+\section{Introduction}
+
+Many topological descriptors in mathematical chemistry are \emph{bond
+incident degree} (BID) indices of the form
+\[
+  I(G)=\sum_{uv\in E(G)} f(d_u,d_v),
+\]
+where $d_v$ denotes the degree of vertex $v$ and $f$ is a symmetric
+edge-weight function. For connected simple graphs of order $n\ge3$ and
+maximum degree $\Delta(G)\le4$ (\emph{chemical graphs}), no two leaves
+are adjacent ($m_{11}=0$), so $I(G)$ is a linear functional of the
+nine-component edge-degree count vector
+\[
+  v(G)=(m_{12},m_{13},m_{14},m_{22},m_{23},m_{24},m_{33},m_{34},m_{44})
+  \in\mathbb{Z}_{\ge0}^9,
+\]
+where $m_{ij}$ counts unordered edges joining vertices of degrees $i$
+and $j$. Letting $V_{n,k}$ be the set of all edge-degree vectors realized
+by connected simple chemical graphs of order $n$ and cyclomatic number
+$k=|E(G)|-n+1\ge0$, optimizing any BID index over this class reduces to
+linear optimization over the lattice polytope
+\[
+  P_{n,k}=\conv(V_{n,k})\subset\mathbb{R}^9.
+\]
+
+For subcubic chemical graphs ($\Delta(G)\le3$), Dusollier et
+al.~\cite{dusollier2025} established a complete polyhedral description
+with at most $10$ facets and $16$ extreme points, implemented in
+\emph{ChemicHull}~\cite{bonte2026}. Moving to $\Delta(G)\le4$ increases
+the affine dimension from $3$ to $7$ and produces a dramatic growth in
+combinatorial complexity: already at $(n,k)=(21,3)$ (i.e., $m=23$), the
+report~\cite{dusollier2025} noted a single instance whose polytope exhibits
+hundreds of extreme points and facets. Recent algorithmic work by Susen,
+Hertz, and Le~Digabel~\cite{susen2026} explores pivoting algorithms for
+chemical graph vertex enumeration. Extremal results for specific weight
+classes on chemical trees were studied by Cruz, Monsalve, and
+Rada~\cite{cruz2020}, while classical ($\lambda=1$) and variable
+($\lambda\ge-2$) Euler--Sombor indices have attracted intense recent
+interest~\cite{gutman2024,gutman_ellipse2024,tang2024,gutman2025,su2025,khanra2025,kizilirmak2025,albalahi2025,eliasi2027,ke2026_p1,ke2026_p8}.
+
+In our companion study~\cite{ke2026_p8} of the variable Euler--Sombor
+index
+\[
+  \EU_\lambda(G)=\sum_{uv\in E(G)}\sqrt{d_u^2+d_v^2+\lambda d_u d_v},
+\]
+we determined the unrestricted minimum for all $\lambda\ge-2$, $k\ge2$,
+and $n\ge\max\{4,2k-2\}$, found a constrained chemical bicyclic family
+with a maximum transition at $\lambda\approx-1.000350$, and asked:
+\begin{enumerate}
+  \item For fixed $k\ge2$ and $n$, among chemical graphs with $\Delta\le4$,
+    does either extremal value of $\EU_\lambda$ switch its optimizing
+    edge-degree vector at some $\lambda\in(-1,0)$?
+  \item Does such a transition occur when a $2$-core is prescribed?
+\end{enumerate}
+
+In this paper we build the polyhedral theory of $P_{n,k}$ ($\Delta\le4$)
+and settle both questions completely. Our main results are summarized as
+follows:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:realize}} gives a self-contained
+    necessary and sufficient criterion for $v\in V_{n,k}$ via simplicity
+    capacities and disjoint degree-subset excess inequalities (relating
+    to the general connected joint-degree matrix characterization of
+    Amanatidis, Green, and Mihail~\cite{amanatidis2018}).
+  \item \textbf{Theorem~\ref{thm:limits}} determines the exact normalized
+    asymptotic polytopes: $P^0$ (fixed $k$ or $k=o(n)$) has dimension~$7$,
+    $14$ facets, and $23$ extreme points; $P^*$ (arbitrary $k$) has
+    dimension~$8$, $15$ facets, and $28$ extreme points.
+  \item \textbf{Theorems~\ref{thm:unicyclic} and~\ref{thm:period}} prove
+    that $P_{n,1}/n=P^0\iff 360360\mid n$, and that for every fixed $k$
+    the extreme points of $P_{n,k}$ eventually form affine families modulo
+    the minimal common modulus $L=360360$.
+  \item \textbf{Theorem~\ref{thm:persist}} establishes explicit certified
+    lower bounds of $9$, $14$, and $72$ persistent facets for $k=0,1,2$
+    from $n=26,21,16$ onward, together with a finite reduction bound
+    $n<987$.
+  \item \textbf{Theorem~\ref{thm:global_no_switch}} settles Question~1 in
+    the negative: for every feasible $(n,k)$ with $\Delta\le4$, both the
+    maximizing and minimizing edge-degree vectors of $\EU_\lambda$ are
+    strictly unique and constant throughout $-1\le\lambda<2$.
+  \item \textbf{Theorem~\ref{thm:core_switch}} settles Question~2 in the
+    affirmative: for the prescribed $2$-core $H_p$ ($k=4$, $n=p+6$,
+    $p\ge3$), the maximum switches strictly at the exact rational point
+    $\lambda_*=-16802/22513\in(-1,0)$.
+\end{itemize}
+Section~\ref{sec:apps} derives the complete asymptotic phase diagram on
+$P^0$ and benchmarks $14$ classical BID indices. Section~\ref{sec:scope}
+details exact computational verification, Lean~4.36.0 coverage, and
+relation to existing literature.
+
+\section{Connected Realizability for Maximum Degree Four}\label{sec:realize}
+
+Throughout, graphs are finite, simple, and connected with $n\ge3$,
+$\Delta(G)\le4$, and $k=|E(G)|-n+1\ge0$. We adopt the fixed coordinate
+order $(12,13,14,22,23,24,33,34,44)$ and set $m_{11}=0$ with unordered
+indices ($m_{ij}=m_{ji}$). Define the implied degree counts
+\[
+  N_i(v)=\frac{1}{i}\Bigl(2m_{ii}+\sum_{j\ne i}m_{ij}\Bigr)\qquad
+  (i\in\{1,2,3,4\}).
+\]
+We require $v\in\mathbb{Z}_{\ge0}^9$, $N_i(v)\in\mathbb{Z}_{\ge0}$,
+$\sum_{i=1}^4 N_i(v)=n$, and $\sum_{i\le j}m_{ij}=n+k-1$. Clearing
+denominators yields the two affine equations
+\begin{equation}\label{eq:affine}
+  \mathbf{1}^\top v = n+k-1,\qquad
+  \mathbf{w}^\top v = 12n,\qquad
+  \mathbf{w}=(18,16,15,12,10,9,8,7,6).
+\end{equation}
+Hence the affine dimension of $P_{n,k}$ is at most~$7$ (and can drop on
+small orders). Let $D=\{i\in\{2,3,4\}:N_i>0\}$. For any nonempty subset
+$S\subseteq D$, put
+\[
+  N(S)=\sum_{i\in S}N_i,\qquad
+  E(S)=\sum_{\substack{i\le j\\ i,j\in S}} m_{ij},\qquad
+  e(S)=E(S)-N(S)+1.
+\]
+
+\begin{theorem}[Connected realizability]\label{thm:realize}
+A vector $v\in\mathbb{Z}_{\ge0}^9$ satisfying $N_i\in\mathbb{Z}_{\ge0}$
+and~\eqref{eq:affine} belongs to $V_{n,k}$ if and only if $D\ne\emptyset$,
+the simplicity capacities
+\begin{equation}\label{eq:cap}
+  m_{ii}\le\binom{N_i}{2}\quad(i\in\{2,3,4\}),\qquad
+  m_{ij}\le N_i N_j\quad(2\le i<j\le4)
+\end{equation}
+hold, and for every family $\mathcal{A}$ of pairwise disjoint nonempty
+subsets of $D$,
+\begin{equation}\label{eq:excess}
+  \sum_{S\in\mathcal{A}} e(S)\le k.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $|D|\le3$, condition~\eqref{eq:excess} need only be checked on the
+sum of all positive singleton excesses and on each two-element subset
+excess plus the positive part of the remaining singleton excess.
+
+\emph{Necessity.} Because $n\ge3$ and $G$ is connected, deleting all
+leaves leaves a connected subgraph $G'$ with vertex classes $N_2,N_3,N_4$,
+cyclomatic number $k$, and $E(D)=N(D)-1+k$. In any spanning tree $T$ of
+$G'$, each induced subset $S\subseteq D$ contains at most $N(S)-1$ tree
+edges, so at least $e(S)$ edges inside $S$ lie outside $T$. For pairwise
+disjoint sets $S\in\mathcal{A}$ these non-tree edges are disjoint, and
+there are only $k$ non-tree edges in total, proving~\eqref{eq:excess}.
+Simplicity yields~\eqref{eq:cap}.
+
+\emph{Sufficiency.} We construct a valid realization in three steps.
+
+\emph{Step 1 (tree edge quotas).} Initialize integer quotas $T_{ij}=0$
+and repeatedly increment any $T_{ij}<m_{ij}$ ($i,j\in D$) while
+preserving the forest inequality $T(S)\le N(S)-1$ for every nonempty
+$S\subseteq D$, until no increment is possible. Call a nonempty set $S$
+\emph{tight} if $T(S)=N(S)-1$. Because $T$ is supermodular and $N$ is
+additive, the union and intersection of two intersecting tight sets are
+both tight. Hence the inclusion-maximal tight sets $\mathcal{A}$ are
+pairwise disjoint. Every edge type with $T_{ij}<m_{ij}$ must lie inside
+some tight set (otherwise incrementing $T_{ij}$ would remain feasible), so
+the total number of unused core edges is $\sum_{S\in\mathcal{A}}e(S)\le k$
+by~\eqref{eq:excess}. On the other hand, $T(D)\le N(D)-1=E(D)-k$, so at
+least $k$ edges are unused. Thus $T(D)=N(D)-1$ exactly.
+
+\emph{Step 2 (labeled spanning tree).} Ignoring individual vertex degrees
+temporarily, we build a tree on $N(D)$ vertices labeled by $\{2,3,4\}$
+having exactly $T_{ij}$ edges between classes $i$ and $j$. If some
+class $i$ has $N_i\ge2$, let $J$ be the intersection of all tight sets
+containing $i$; then $J$ exists ($D$ is tight) and is tight. Some quota
+edge inside $J$ is incident to class $i$: if $J=\{i\}$ this follows
+from $N_i-1\ge1$, and otherwise removing $i$ from $J$ would leave
+$T(J\setminus\{i\})=T(J)=N(J)-1\ge N(J\setminus\{i\})$, violating the
+forest inequality. Pick a partner class $j\in J$ (possibly $j=i$) of
+such a quota edge, and delete one vertex of class $i$ together with one
+$ij$ quota edge. Every nonempty subset containing $i$ and excluding $j$
+had positive slack (by definition of $J$), so all forest inequalities
+persist. Repeating until $N_i=1$ for all $i\in D$ leaves a simple tree
+with $T(D)=N(D)-1$ edges. Re-inserting deleted vertices in reverse order
+as leaves attached to their recorded partner classes yields a spanning
+tree with quotas $T_{ij}$.
+
+\emph{Step 3 (remaining edges and degree balancing).} Insert the unused
+core edges $m_{ij}-T_{ij}$ arbitrarily between the corresponding classes
+(possible by~\eqref{eq:cap}), and attach $m_{1i}$ leaves to vertices of
+class $i$. The graph is now simple, connected, and has the exact
+edge-class vector $v$, so the average degree inside each class $i\in D$
+equals $i$. If some class $i$ is not yet uniform, pick $u,v$ in class $i$
+with $d(u)>i>d(v)$. Choose a simple path from $u$ to $v$ and keep its
+first edge fixed. Since $d(u)\ge d(v)+2$, there exists a neighbor $z$ of
+$u$ distinct from $v$ such that $vz\notin E$ and $uz$ is not the fixed
+first edge of the path (if $uv\in E$, take the direct edge as the path;
+otherwise the first edge excludes at most one neighbor beyond $v$ and
+$N(v)$). Replacing $uz$ by $vz$ preserves connectivity, simplicity, and
+every class-pair count $m_{ab}$, while strictly decreasing
+$\sum_{w}(d(w)-i)^2$ inside class $i$. Repeating terminates with
+$d(w)=i$ for every vertex in class $i$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:realize} is a self-contained specialization of the
+connected joint-degree matrix characterization~\cite{amanatidis2018}.
+We implement two completely independent objective-free C++17 enumerators
+(\texttt{src/jdm.cpp} and \texttt{src/alternate.cpp}) based on
+$N_1=y+2h-2s$ and $x+2y+3h=n+2s$ (with $x=N_2,y=N_3,h=N_4,s=k-1$): the
+first selects $(y,h)$ and internal/cross-class core counts before
+deriving leaf edges, while the second selects leaf and diagonal counts
+and verifies~\eqref{eq:excess} over all set partitions.
+\end{remark}
+
+\section{Exact Asymptotic Polytopes}\label{sec:limits}
+
+Define asymptotic feasible sets via subsequential limits as
+$n\to\infty$ (taking a direct closure of all finite-order normalized
+vectors would retain isolated small graphs). Let $P^0$ denote the common
+limit for any fixed $k\ge0$ (or $k_n=o(n)$), and let $P^*$ denote the
+limit allowing arbitrary $k$. Extend $N_i,N,E$ linearly to
+$z\in\mathbb{R}^9$, and put $\rho=\mathbf{1}^\top z-1$.
+
+\begin{theorem}[Asymptotic polytopes]\label{thm:limits}
+The unrestricted-cyclomatic limit $P^*$ is exactly the $8$-dimensional
+polytope defined by
+\begin{equation}\label{eq:limit_H}
+  \mathbf{w}^\top z = 12,\qquad z\ge0,\qquad \rho\ge0,\qquad
+  E(S)-N(S)\le\rho \quad (S\in\{\{3\},\{4\},\{2,3\},\{2,4\},\{3,4\}\}).
+\end{equation}
+The fixed-cyclomatic limit $P^0$ is the $7$-dimensional face $\rho=0$ of
+$P^*$. All $15$ inequalities for $P^*$ and all $14$ inequalities for
+$P^0$ are facets. $P^0$ has $23$ extreme points and $P^*$ has $28$.
+\end{theorem}
+
+Note that $S=\{3,4\}$ gives $z_{12}\le z_{23}+z_{24}$, which is strictly
+stronger than the degree-2 non-isolation bound
+$z_{12}\le2z_{22}+z_{23}+z_{24}$. The condition for $S=\{2\}$ is implied
+by $E(\{2\})\le N_2$.
+
+\begin{proof}
+\emph{Necessity.} Dividing~\eqref{eq:excess} (for singletons) by $n$ and
+passing to the limit yields $E(S)-N(S)\le\rho$ for every nonempty
+$S\subseteq\{2,3,4\}$ (vacuously when a class disappears in the limit).
+Equations~\eqref{eq:affine} give $\mathbf{w}^\top z=12$ and $\rho\ge0$.
+
+\emph{Exact H-to-V conversion.} Homogenizing with $\mathbf{w}^\top z/12$
+in place of $1$ yields a pointed cone because every entry of $\mathbf{w}$
+is strictly positive. We compute its extreme rays using Normaliz and
+independently via exact integer Gaussian elimination over all
+$\binom{14}{7}=3432$ (for $P^0$) and $\binom{15}{8}=6435$ (for $P^*$)
+constraint bases (\texttt{src/check\_limits.py}), verifying full facet
+rank for every inequality. Both methods produce the identical $23$ and
+$28$ rays. Table~\ref{tab:P0} lists the $23$ extreme points of $P^0$ as
+$r/d$, where $r\in\mathbb{Z}_{\ge0}^9$ is the minimal step making all
+$N_i(r)$ integers and $d=\sum N_i(r)$. The five additional extreme
+points of $P^*$ are the pure-edge rays for each internal pair
+$ij\in\{23,24,33,34,44\}$ with $z_{ij}=ij/(i+j)$ (so $w_{ij}z_{ij}=12$) and all other entries zero.
+
+\emph{Sufficiency and realization.} Fix a base graph of cyclomatic
+number $k$ having at least five vertices in every class $i\in\{2,3,4\}$
+(for instance, start with a path containing five consecutive vertices
+receiving one leaf each and five receiving two leaves each, leaving ample
+degree-$2$ vertices; if $k>0$, attach a chain of $k$ vertex-disjoint
+triangles by bridges meeting each triangle at distinct vertices). Let $b$
+be its edge-degree vector. For any integer step $r$ in
+Table~\ref{tab:P0} and any $t\in\mathbb{Z}_{\ge0}$, $b+tr$ satisfies
+integrality, all simplicity capacities (since $N_i(b)\ge5$ and
+$\Delta\le4$), and~\eqref{eq:excess} (since every $E_r(S)-N_r(S)\le0$).
+Adding any of the five extra rays adds its cyclomatic increment $\Delta k$
+to $E(S)-N(S)$ when $S$ contains its support and at most $0$ otherwise,
+preserving~\eqref{eq:excess}. Any convex combination is approximated by
+floor-scaling multiples of the steps and padding the remaining order with
+row~1 of Table~\ref{tab:P0}. The same base consumes $O(1+k_n)$ vertices,
+so any sequence $k_n=o(n)$ realizes all of $P^0$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{All $23$ extreme points of the fixed-cyclomatic asymptotic
+polytope $P^0$, written as $r/d$ where $r$ is the minimal integer step
+with integral implied degree counts and $d=\sum N_i(r)$. Note that
+$\lcm(d_1,\dots,d_{23})=360360$.}\label{tab:P0}
+\small
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+ID & $d$ & $12$ & $13$ & $14$ & $22$ & $23$ & $24$ & $33$ & $34$ & $44$\\
+\midrule
+ 1 &  1 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+ 2 &  2 & 0 & 1 & 0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+ 3 &  3 & 0 & 0 & 2 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 4 &  3 & 0 & 1 & 0 & 0 & 2 & 0 & 0 & 0 & 0 \\
+ 5 &  3 & 1 & 0 & 0 & 0 & 1 & 0 & 1 & 0 & 0 \\
+ 6 &  4 & 0 & 0 & 2 & 0 & 0 & 2 & 0 & 0 & 0 \\
+ 7 &  4 & 1 & 0 & 0 & 0 & 3 & 0 & 0 & 0 & 0 \\
+ 8 &  5 & 0 & 0 & 3 & 0 & 0 & 0 & 1 & 1 & 0 \\
+ 9 &  5 & 2 & 0 & 0 & 0 & 0 & 2 & 0 & 0 & 1 \\
+10 &  6 & 0 & 0 & 3 & 0 & 1 & 1 & 1 & 0 & 0 \\
+11 &  6 & 0 & 0 & 3 & 0 & 2 & 0 & 0 & 1 & 0 \\
+12 &  6 & 2 & 0 & 0 & 0 & 0 & 4 & 0 & 0 & 0 \\
+13 &  7 & 0 & 0 & 3 & 0 & 3 & 1 & 0 & 0 & 0 \\
+14 &  7 & 0 & 4 & 0 & 0 & 0 & 0 & 0 & 2 & 1 \\
+15 &  8 & 0 & 0 & 5 & 0 & 0 & 0 & 0 & 3 & 0 \\
+16 &  8 & 0 & 4 & 0 & 0 & 0 & 2 & 0 & 2 & 0 \\
+17 &  8 & 3 & 0 & 0 & 0 & 0 & 3 & 1 & 1 & 0 \\
+18 &  9 & 0 & 4 & 0 & 0 & 2 & 2 & 0 & 0 & 1 \\
+19 &  9 & 0 & 5 & 0 & 0 & 0 & 0 & 0 & 4 & 0 \\
+20 & 10 & 0 & 4 & 0 & 0 & 2 & 4 & 0 & 0 & 0 \\
+21 & 11 & 4 & 0 & 0 & 0 & 4 & 0 & 0 & 2 & 1 \\
+22 & 13 & 5 & 0 & 0 & 0 & 0 & 5 & 0 & 3 & 0 \\
+23 & 14 & 5 & 0 & 0 & 0 & 5 & 0 & 0 & 4 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Divisibility, Periodicity, and Persistent Facets}\label{sec:finite}
+
+\begin{theorem}[Unicyclic divisibility threshold]\label{thm:unicyclic}
+For every $n\ge3$,
+\[
+  P_{n,1}/n = P^0 \quad\Longleftrightarrow\quad 360360 \mid n.
+\]
+\end{theorem}
+
+\begin{proof}
+For $k=1$, Theorem~\ref{thm:realize} guarantees $E(S)-N(S)\le0$ for all
+nonempty $S\subseteq D$, so $P_{n,1}/n\subseteq P^0$. If equality holds,
+every extreme point $r/d$ in Table~\ref{tab:P0} must equal $v/n$ for an
+integer vector $v\in V_{n,1}$. Because
+$\gcd(r_{12},\dots,r_{44},N_1(r),\dots,N_4(r))=1$ for every row, this
+forces $d\mid n$. Since $\lcm(d_1,\dots,d_{23})=360360$, we get
+$360360\mid n$.
+
+Conversely, the archive \texttt{data/limit\_examples.json} provides an
+explicit connected simple unicyclic graph realizing $3r$ for every row
+of Table~\ref{tab:P0} (verified by
+\texttt{src/check\_limits.py}). For every integer $t\ge3$, the vector
+$tr$ inherits integral degree counts, satisfies all simplicity capacities
+by quadratic growth from $t=3$, and satisfies~\eqref{eq:excess} because
+$E_r(S)-N_r(S)\le0$ for every nonempty subset $S$ of its support. Thus
+$tr\in V_{td,1}$ for all $t\ge3$ by Theorem~\ref{thm:realize}. Whenever
+$360360\mid n$, we have $n/d\ge3$ for every row, so all $23$ extreme
+points of $P^0$ belong to $P_{n,1}/n$.
+\end{proof}
+
+\begin{theorem}[Eventual affine vertex families]\label{thm:period}
+Let $L=360360$. For every fixed $k\ge0$, there exist finitely many
+vector-valued affine functions, grouped by $n\bmod L$, which list
+precisely the extreme points of $P_{n,k}$ for all sufficiently large $n$.
+Moreover, $L$ is the smallest common modulus admitting such a complete
+coordinate description, and the face lattice (and $f$-vector) of
+$P_{n,k}$ is eventually periodic with period dividing $L$.
+\end{theorem}
+
+\begin{proof}
+Partition $V_{n,k}$ into at most $6^3-1=215$ blocks by classifying each
+of $N_2,N_3,N_4$ into $\{0,1,2,3,4,\ge5\}$. Inside each block, simplicity
+capacities involving any class of size $\ge5$ are automatically implied
+by $\Delta\le4$ and degree sums, while capacities among bounded classes
+are fixed constants, and~\eqref{eq:excess} is linear. Thus, in the
+integral lattice including $(N_2,N_3,N_4)$, each block consists of the
+lattice points of a rational polyhedron whose recession cone is the face
+of the homogeneous cone~\eqref{eq:limit_H} ($\rho=0$) obtained by
+setting the increments of all bounded classes to zero. Every extreme ray
+of this cone therefore appears in Table~\ref{tab:P0}.
+
+Scaling each ray to order increment $L$ and stripping integer multiples
+from the vertex-plus-ray decomposition expresses the block's lattice
+points as a finite union of shifted monoids $b+\sum_i a_i (L r_i/d_i)$
+with $a_i\in\mathbb{Z}_{\ge0}$ and $b$ ranging over a finite bounded
+region. Fixing $n$ and $b$ fixes $\sum_i a_i$, so the convex hull is
+generated by concentrating all weight on a single ray. This yields a
+finite list of affine candidate families for each residue class
+$n\bmod L$. All determinants testing affinely independent bases, strict
+extreme-point inequalities (against at most nine other candidates), and
+face incidences are polynomials in $n$, whose signs stabilize for
+sufficiently large $n$. Hence both the exact extreme points and the face
+lattice stabilize per residue class.
+
+For minimality of $L$: if a modulus $M$ admits such an eventual affine
+listing, Theorem~\ref{thm:limits} implies that in every residue class
+modulo $M$ the convex hull of the slopes equals $P^0$. Thus every
+primitive $r/d$ from Table~\ref{tab:P0} appears as a slope. Taking
+differences of two consecutive values $n$ and $n+M$ in the family yields
+$Mr/d$ with integral degree counts, forcing $d\mid M$ for all $d$ and
+hence $L\mid M$.
+\end{proof}
+
+\begin{theorem}[Certified persistent facets; computer-assisted]\label{thm:persist}
+In \texttt{data/stable.csv}, each row specifies coefficients
+$(a_1,\dots,a_7,c,c_0)$ representing
+$\sum_{i=1}^7 a_i m_i + c n + c_0 \ge 0$ (where $m_1,\dots,m_7$ are the
+first seven coordinates of $v$). For $k=0,1,2$, the $9$, $14$, and $72$
+listed inequalities are genuine facets of $P_{n,k}$ for \emph{every}
+$n\ge26$, $n\ge21$, and $n\ge16$, respectively.
+\end{theorem}
+
+For example, the bicyclic family ($k=2$) permanently satisfies the
+nontrivial facet inequalities
+\[
+  m_{12}+2m_{13}+m_{14}+m_{23}+2m_{24}+2m_{33}\ge6
+  \qquad\text{and}\qquad
+  m_{12}\le m_{23}+m_{24}.
+\]
+The numbers $9,14,72$ are certified lower bounds on the persistent facet
+counts (we do not claim completeness for finite $n$).
+
+\begin{proof}[Verification outline]
+Candidates are extracted from the common normals across the final ten
+computed orders for each $k\in\{0,1,2\}$, then certified independently in
+two steps (\texttt{src/cells.py}, \texttt{src/persist.py}):
+\begin{enumerate}
+  \item \emph{Global validity.} In each of the $215$ blocks from
+    Theorem~\ref{thm:period} augmented with $n\ge n_0$ ($n_0=26,21,16$),
+    Normaliz computes the Hilbert/module generators of the integral
+    polyhedron in coordinates $(N_2,N_3,N_4,m_{22},\dots,m_{44})$ and
+    verifies that every generator satisfies every candidate inequality
+    with nonnegative value (and every recession ray from
+    Table~\ref{tab:P0} has nonnegative dot product).
+  \item \emph{Full facet dimension.} For every candidate except
+    $m_{22}\ge0$, we select a seed order $n_0$ and verify via Normaliz
+    exact rank that tight vectors possessing at least one $(2,2)$ edge
+    span affine dimension~$6$ (inside an ambient affine dimension~$7$).
+    Subdividing one $(2,2)$ edge lifts every tight vector to order $n+1$
+    preserving tightness and rank. For $m_{22}\ge0$, we verify two
+    consecutive seed orders ($n_0,n_0+1$) possessing at least one $(3,3)$
+    edge; replacing a $(3,3)$ edge by a $(1,3)$--$(3,3)$ extension lifts
+    from $n$ to $n+2$, preserving $m_{22}=0$ and tightness across both
+    parities.
+\end{enumerate}
+Separately, for $k=0$, any minimal decomposition of an extreme point into
+a bounded base (order $\le77$) plus rays $\sum a_i r_i$ satisfies
+$a_j d_j<\lcm(d_i,d_j)$ for the largest-order term $a_i d_i$ (otherwise
+trading integer multiples violates extremality), giving an explicit
+finite-reduction bound $n<987$ (\texttt{src/persist.py}). We do not
+enumerate all orders up to $986$.
+\end{proof}
+
+\section{Resolution of Both Companion Open Questions}\label{sec:open}
+
+Throughout this section we set $s=k-1$, $t=\sqrt{\lambda+2}$, and
+$u=t^{-2}$, and rewrite $\EU_\lambda(G)=t\,J(v)$ where
+\[
+  w_{ij}=\sqrt{ij+(i-j)^2 u},\qquad
+  J(v)=\sum_{i\le j} m_{ij} w_{ij}.
+\]
+Notice $w_{ii}=i$. For $-1\le\lambda<2$ we have $1/4<u\le1$, and
+$p_{ij}=w_{ij}-(i+j)/2>0$ strictly for every unequal pair $i<j$.
+
+\subsection{Question 1: Global Absence of Transitions on \texorpdfstring{$[-1,2)$}{[-1,2)}}
+
+\begin{theorem}\label{thm:global_no_switch}
+For every feasible pair $(n,k)$ with $n\ge3$, $k\ge0$, and
+$\Delta(G)\le4$, both the maximizing and minimizing edge-degree vectors
+of $\EU_\lambda$ over $V_{n,k}$ are strictly unique and constant across
+the entire half-open interval $-1\le\lambda<2$. In particular, no global
+transition occurs in $(-1,0)$.
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1: Minimum.} By the degree sum,
+\[
+  J(v)=\tfrac{1}{2}\sum_{x\in V} d_x^2 + \sum_{uv\in E} p_{d_u d_v}.
+\]
+For any integer $a$, subtracting the nonnegative integer excess
+$D_a(G)=\tfrac{1}{2}\sum_x (d_x-a)(d_x-a-1)$ leaves a constant depending
+only on $(n,k,a)$, and any vertex with degree outside $\{a,a+1\}$
+contributes at least~$1$ to $D_a(G)$.
+
+\begin{itemize}
+  \item \emph{Trees ($s=-1$, $a=1$).} The path $P_n$ achieves
+    $v=(2,0,0,n-3,0,0,0,0,0)$ with $D_1=0$ and penalty
+    $2p_{12}=2(\sqrt{2+u}-3/2)<1$ on $u\le1$ (Lean:
+    \texttt{tree\_penalty\_lt\_one}). Every other tree has a
+    vertex of degree at least~$3$, hence $D_1\ge1$.
+  \item \emph{Unicyclic ($s=0$).} The cycle $C_n$ achieves
+    $v=(0,0,0,n,0,0,0,0,0)$ with zero penalty and is uniquely optimal.
+  \item \emph{Sparse multicyclic ($s\ge1$, $2s\le n$, $a=2$).} Set
+    $x=n-2s$ (so $N_3=2s, N_2=x$ when $D_2=0$). Let $q=m_{23}$ be $0$ if
+    $x=0$, $4$ if $x>0$ and $s=1$, and $2$ otherwise. This is the
+    smallest feasible value of $q$ (evenness, connectivity, and
+    $m_{33}\le1$ when $N_3=2$). The vector
+    $(0,0,0,x-q/2,q,0,3s-q/2,0,0)$ satisfies~\eqref{eq:cap}
+    and~\eqref{eq:excess} (for $s=1$, $x\ge2$; for $s\ge2$, $N_3\ge4$;
+    and each singleton satisfies $E-N+1\le k$ with $q\ge2$ when mixed).
+    Its penalty is $q p_{23}\le 4(\sqrt{6+u}-5/2)<1$ (Lean:
+    \texttt{TrackFour.sparse\_penalty\_lt\_one}).
+  \item \emph{Dense multicyclic ($2s>n$, $a=3$).} Set $a_3=2n-2s$ (even)
+    and $a_4=2s-n$. If $a_3=0$, the $4$-regular vector
+    $(0,0,0,0,0,0,0,0,2n)$ uniquely achieves zero penalty. Otherwise put
+    \[
+      q=\max\{2,\,a_3(4-a_3),\,a_4(5-a_4)\},\qquad
+      m_{33}=\frac{3a_3-q}{2},\qquad m_{44}=\frac{4a_4-q}{2}.
+    \]
+    Since $a_3\ge2$ and $a_4\ge1$ with $n\ge5$ (note $n=4,s=2$ has
+    $a_3=4,a_4=0$, covered above), checking $a_4=1$ ($a_3\ge4,q=4$),
+    $a_4=2$ ($a_3\ge4,q=6$), and $a_4\ge3$ ($q\le\min(3a_3,4a_4,a_3a_4)$)
+    confirms all simplicity capacities and $q\le6$. For the subset
+    excesses~\eqref{eq:excess}, we have explicitly
+    \[
+      e(\{3\})=\frac{a_3-q}{2}+1,\qquad
+      e(\{4\})=a_4-\frac{q}{2}+1,
+    \]
+    which satisfy $e(\{3\})+e(\{4\})=s+2-q\le s<k$ (since $q\ge2$),
+    $e(\{3\})\le s<k$ (as $a_3<2s$ from $2s>n$), and $e(\{4\})\le s<k$
+    (as $a_4\le s$ from $s\le n$); these integer checks are verified in
+    Lean (\texttt{TrackFour.dense\_excess\_bounds}). Hence the vector is
+    realizable by Theorem~\ref{thm:realize}. Its penalty is
+    $qp_{34}\le 6(\sqrt{12+u}-7/2)<1$ (Lean:
+    \texttt{TrackFour.dense\_penalty\_lt\_one}).
+\end{itemize}
+In every case the penalty is strictly less than~$1$, ruling out all
+graphs with $D_a\ge1$, and strict positivity of $p_{a,a+1}$ rules out any
+larger value of $q$.
+
+\emph{Part 2: Maximum.} Extending the incidence-loss identity of the
+companion paper~\cite{ke2026_p8} to arbitrary $k$, define
+\[
+  P_{ij}=w_{i4}+w_{j4}-w_{ij}-4,\qquad
+  U=\frac{2(w_{14}+8)}{3}-2w_{24},\qquad
+  V=\frac{w_{14}+32}{3}-3w_{34}.
+\]
+With $x=N_2$ and $y=N_3$, incidence counting yields
+\begin{equation}\label{eq:loss}
+  J(v)=\frac{2n-2s}{3}w_{14}+\frac{4(n+5s)}{3}
+    -\Bigl(xU+yV+\sum_{i\le j<4}m_{ij}P_{ij}\Bigr).
+\end{equation}
+On $1/4<u\le1$, outward-rounded integer enclosures in $u$
+(\texttt{src/signs.py}) certify that $U>0$, $2V>U$, $2U>V$, and
+$P_{ij}>0$ for all $i\le j<4$ ($U,P_{22},P_{23},P_{33}>0$ are also
+verified in Lean). Write $n+2s=3h+d$ with $d\in\{0,1,2\}$. Because
+$x+2y\equiv d\pmod3$, ignoring the nonnegative edge penalties leaves
+$(x,y)=(0,0),(1,0),(0,1)$ as the unique strict minimizers of $xU+yV$
+(proved in Lean: \texttt{residue\_minimum}, \texttt{residue\_one},
+\texttt{residue\_two}). Setting $x=[d=1]$ and $y=[d=2]$, the candidate
+maximizing vector is
+\begin{equation}\label{eq:max_vec}
+  v^*=(0,0,2h+y-2s,0,0,2x,0,3y,h+s-d).
+\end{equation}
+
+When $h\ge5$, $v^*$ is always realizable: from $s\le n$ and $d\le2$ we
+have $3h+d=n+2s\ge3s$, so $h\ge s$ (Lean: \texttt{max\_h\_ge\_s}), giving
+$m_{14}=2h+y-2s\ge0$ and $0\le h+s-d\le2h\le\binom{h}{2}$. When $d>0$,
+the single vertex of degree $2$ or $3$ requires at most $3<h$ distinct
+neighbors of degree~$4$. Only the class $\{4\}$ can have positive excess
+in~\eqref{eq:excess}, equal to $s-d+1\le k$. Thus $v^*\in V_{n,k}$ by
+Theorem~\ref{thm:realize}, and its penalty vanishes, so it uniquely
+maximizes $J$ across $-1\le\lambda<2$.
+
+When $h<5$, we have $n+2s\le14$ and hence $n\le16$ (since $s\ge-1$). For
+all $156$ feasible pairs $(n,k)$ with $3\le n\le16$, both independent
+enumerators agree and \texttt{src/signs.py} executes $302{,}514$ strict
+interval comparisons over $304{,}456$ boxes, certifying that both the
+maximum and minimum vectors are strictly constant throughout
+$-1\le\lambda<2$. The unique $20$ parameter pairs where~\eqref{eq:max_vec}
+is unrealizable are listed completely in Table~\ref{tab:exceptions}.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete catalogue of all $20$ feasible pairs $(n,k)$ (all with
+$n\le16$) for which the asymptotic maximum vector~\eqref{eq:max_vec} is
+unrealizable, together with the true unique maximizing vector on
+$-1\le\lambda<2$ and $|V_{n,k}|$ (from \texttt{data/signs.json}).}\label{tab:exceptions}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$n$ & $k$ & Unique maximizing vector $(m_{12},m_{13},m_{14},m_{22},m_{23},m_{24},m_{33},m_{34},m_{44})$ & $|V_{n,k}|$ \\
+\midrule
+ 3 & 0 & $(2,0,0,0,0,0,0,0,0)$ &  1 \\
+ 3 & 1 & $(0,0,0,3,0,0,0,0,0)$ &  1 \\
+ 4 & 0 & $(0,3,0,0,0,0,0,0,0)$ &  2 \\
+ 4 & 1 & $(0,1,0,1,2,0,0,0,0)$ &  2 \\
+ 4 & 2 & $(0,0,0,0,4,0,1,0,0)$ &  1 \\
+ 4 & 3 & $(0,0,0,0,0,0,6,0,0)$ &  1 \\
+ 5 & 1 & $(0,0,2,1,0,2,0,0,0)$ &  5 \\
+ 5 & 2 & $(0,0,1,0,2,2,0,1,0)$ &  5 \\
+ 5 & 3 & $(0,0,0,0,0,6,0,0,1)$ &  4 \\
+ 5 & 4 & $(0,0,0,0,0,2,1,4,1)$ &  2 \\
+ 5 & 5 & $(0,0,0,0,0,0,0,6,3)$ &  1 \\
+ 6 & 0 & $(1,0,3,0,0,1,0,0,0)$ &  5 \\
+ 6 & 1 & $(0,1,2,0,1,1,0,1,0)$ & 10 \\
+ 6 & 2 & $(0,0,2,0,0,4,0,0,1)$ & 14 \\
+ 6 & 3 & $(0,0,2,0,0,0,1,4,1)$ & 15 \\
+ 6 & 4 & $(0,0,1,0,0,2,0,3,3)$ & 11 \\
+ 7 & 0 & $(0,2,3,0,0,0,0,1,0)$ &  9 \\
+ 7 & 2 & $(0,0,3,0,1,1,0,2,1)$ & 33 \\
+ 8 & 1 & $(0,1,4,0,0,0,0,2,1)$ & 41 \\
+10 & 0 & $(0,1,6,0,0,0,0,2,0)$ & 49 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Question 2: Exact Transition Inside \texorpdfstring{$(-1,0)$}{(-1,0)} with a Prescribed \texorpdfstring{$2$}{2}-Core}
+
+\begin{theorem}\label{thm:core_switch}
+For any integer $p\ge3$, let $H_p$ be the graph obtained from $K_4$ on
+vertices $\{a,b,c,d\}$ by adding a path $a v_1\cdots v_p b$ of length
+$p+1$ while retaining the edge $ab$. Among all connected simple chemical
+graphs ($\Delta\le4$) of order $n=p+6$ (hence $k=4$, with exactly two
+vertices outside the $2$-core) whose $2$-core is $H_p$, the maximum of
+$\EU_\lambda$ undergoes a strict transition at the exact rational point
+\[
+  \lambda_*=-\frac{16802}{22513}=-0.7463243459334606\ldots\in(-1,0).
+\]
+For $-1\le\lambda<\lambda_*$, the unique optimal vector is attained by
+attaching both leaves to the same interior path vertex $v_j$
+($2\le j\le p-1$, configuration~$A$). For $\lambda_*<\lambda<2$, it is
+attained by attaching one leaf to $c$ and one leaf to $d$
+(configuration~$B$). The two tie precisely at $\lambda_*$.
+\end{theorem}
+
+\begin{proof}
+The core $H_p$ has $p+4$ vertices and $p+7$ edges; $a,b$ have degree~$4$
+(accepting no further edges), $c,d$ have degree~$3$, and $v_1,\dots,v_p$
+have degree~$2$. Any attachment of two external vertices joining two
+distinct core vertices would absorb them into the $2$-core, so only two
+leaves or a single length-$2$ pendant path need be considered.
+
+Set $a_0=P_{22}$, $b_0=P_{23}$, and $c_0=P_{33}$. Measure the \emph{gain}
+of an attachment as the reduction in the bracketed loss term
+of~\eqref{eq:loss} relative to the bare core $H_p$ (all completed graphs
+share the same constant term):
+\begin{itemize}
+  \item \emph{Both leaves on one path vertex $v_j$.} The gain is
+    $U+ra_0$, where $r\in\{1,2\}$ is the number of degree-$2$ neighbors
+    of $v_j$ in $H_p$. The maximum is $U+2a_0$, attained by~$A$.
+  \item \emph{One leaf on $c$ and one on $d$.} This is~$B$, with gain
+    $2V+c_0$. Placing both on the same vertex violates $\Delta\le4$.
+  \item \emph{One leaf on a path vertex $v_j$, one on $c$ or $d$.} The
+    gain is $U-V-P_{13}+r(a_0-b_0)\le g:=U-V-P_{13}+2(a_0-b_0)<V$
+    (since $a_0>b_0$ and $V>g$ are certified in \texttt{src/signs.py}).
+  \item \emph{One leaf each on two distinct path vertices $v_i,v_j$.}
+    Each contributes at most $g$, and if $v_i,v_j$ are adjacent there is
+    an extra adjustment $2b_0-a_0-c_0<0$. Thus both cases are strictly
+    worse than $2V+c_0$.
+  \item \emph{A length-$2$ pendant path.} Relative to a single leaf,
+    attaching a pendant path to $c$ or $d$ subtracts $U+P_{12}>0$, and
+    attaching to $v_j$ subtracts $U+P_{12}+P_{23}-P_{13}>0$ (all
+    certified strictly positive in \texttt{src/signs.py}).
+\end{itemize}
+Hence only $A=(0,0,2,p-3,0,4,1,4,1)$ and $B=(0,0,2,p-1,0,2,0,0,6)$
+survive. Their difference is independent of $p$:
+\[
+  J(A)-J(B)=2w_{24}+4w_{34}-21=4\bigl(\sqrt{2+u}+\sqrt{12+u}\bigr)-21.
+\]
+This function is strictly increasing in $u$ (hence strictly decreasing in
+$\lambda$). Setting $\sqrt{2+u}+\sqrt{12+u}=21/4$ and using the
+difference of squares $10$ forces $\sqrt{2+u}=281/168$ and
+$\sqrt{12+u}=601/168$, i.e., $u=22513/28224$ and $\lambda_*=-16802/22513$.
+The strict monotonicity and exact sign reversal are formalized in Lean~4
+(\texttt{TrackFour.gap\_strict}, \texttt{gap\_root},
+\texttt{gap\_crossing}).
+\end{proof}
+
+\noindent\textbf{Explicit $9$-vertex example ($p=3$).} Let $H_3$ have
+clique edges on $\{0,1,2,3\}$ plus the path $0\text{--}4\text{--}5\text{--}6\text{--}1$.
+Configuration~$A$ adds edges $57,58$; configuration~$B$ adds $27,38$.
+Both have $9$ vertices, $12$ edges, $\Delta=4$, and identical $2$-core
+$H_3$. At $\lambda=-0.8$, $\EU_\lambda(A)-\EU_\lambda(B)\approx+0.06842$;
+at $\lambda=\lambda_*$, the difference is identically~$0$; at
+$\lambda=-0.7$, it is $\approx-0.05698$. By contrast, the unconstrained
+global maximizer~\eqref{eq:max_vec} at $(n,k)=(9,4)$ is
+$(0,0,4,0,0,0,0,0,8)$, fully compatible with
+Theorem~\ref{thm:global_no_switch}.
+
+\section{Asymptotic Phase Diagram and Multi-Index Benchmark}\label{sec:apps}
+
+\subsection{Complete Asymptotic \texorpdfstring{$\EU_\lambda$}{EU\_lambda} Phase Diagram on \texorpdfstring{$P^0$}{P\textasciicircum 0}}
+
+Reverting to the original weights $f_{ij}=\sqrt{(i-j)^2+ijt^2}$ on
+$-2\le\lambda\le2$ ($0\le t\le2$), outward-rounded interval certification
+(\texttt{src/signs.py}) compares all $23$ extreme points of $P^0$ across
+the full interval:
+\begin{itemize}
+  \item The \textbf{minimum} on $P^0$ is uniquely row~1 ($2t$) throughout
+    $-2\le\lambda\le2$.
+  \item The \textbf{maximum} on $P^0$ equals
+    \[
+      \max\Bigl\{\frac{f_{14}+f_{24}}{2},\,\frac{2f_{14}+4t}{3}\Bigr\},
+    \]
+    attained by row~6 below $\lambda_0$ and by row~3 above $\lambda_0$,
+    with a unique transition at
+    \[
+      \lambda_0=\frac{8\sqrt{22}-85}{28}\approx-1.695595497193306,
+    \]
+    corresponding to $u_0=(116+32\sqrt{22})/81$, the unique positive root
+    of $81u^2-232u-112=0$ (both the radical equality and $\lambda_0$
+    formula are verified in Lean:
+    \texttt{asymptotic\_crossing\_root},
+    \texttt{asymptotic\_crossing\_lambda}). This matches the threshold
+    $\lambda_c^{(1)}$ observed for chemical unicyclic graphs in~\cite{ke2026_p1}.
+\end{itemize}
+
+\subsection{Fourteen-Index BID Benchmark on \texorpdfstring{$P^0$}{P\textasciicircum 0} and \texorpdfstring{$P^*$}{P*}}
+
+Table~\ref{tab:indices} records the exact optimal extreme points (by ID
+from Table~\ref{tab:P0}) of $14$ standard BID indices on $P^0$. Full
+exact algebraic values for $P^0$, $P^*$, and all $82$ enumerated finite
+polytopes are archived in \texttt{data/indices.csv}, certified via
+integer enclosures with denominator $2^{144}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact optimal extreme points on the fixed-cyclomatic limit
+polytope $P^0$ for $14$ classical BID indices ($s'=i+j$, $p'=ij$,
+$q'=i^2+j^2$; IDs refer to Table~\ref{tab:P0}). Exact radical values are
+archived in \texttt{data/indices.csv}.}\label{tab:indices}
+\small
+\begin{tabular}{llrr}
+\toprule
+Index & Edge weight $f(i,j)$ & Min.\ ID on $P^0$ & Max.\ ID on $P^0$ \\
+\midrule
+Sombor (SO)             & $\sqrt{q'}$               &  1 &  3 \\
+Euler--Sombor (EU)      & $\sqrt{q'+p'}$            &  1 &  3 \\
+Elliptic Sombor         & $s'\sqrt{q'}$             &  1 &  3 \\
+Randi\'c                & $1/\sqrt{p'}$             &  3 &  1 \\
+First Zagreb ($M_1$)    & $s'$                      &  1 &  3 \\
+Second Zagreb ($M_2$)   & $p'$                      &  1 &  3 \\
+Forgotten ($F$)         & $q'$                      &  1 &  3 \\
+ABC                     & $\sqrt{(s'-2)/p'}$        & 21 &  6 \\
+GA                      & $2\sqrt{p'}/s'$           &  3 &  1 \\
+Albertson               & $|i-j|$                   &  1 &  6 \\
+AZI                     & $(p'/(s'-2))^3$           &  6 &  9 \\
+Harmonic                & $2/s'$                    &  3 &  1 \\
+ISI                     & $p'/s'$                   &  1 & 14 \\
+Sum-connectivity (SC)   & $1/\sqrt{s'}$             &  3 &  1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Verification Scope, Literature Context, and Open Problems}\label{sec:scope}
+
+\paragraph{Computational archive.}
+Our exact enumeration covers chemical trees ($k=0$, $n=4,\dots,35$),
+unicyclic graphs ($k=1$, $n=4,\dots,30$), bicyclic graphs ($k=2$,
+$n=4,\dots,25$), and the tricyclic benchmark $(k,n)=(3,21)$, totaling
+$1{,}425{,}782$ attainable vectors, $11{,}924$ instance extreme points,
+and $22{,}000$ relative facets. In particular, we independently reproduce
+the $402$ extreme points and $761$ facets at $(n,k)=(21,3)$ noted
+in~\cite{dusollier2025}. The final computed instances are
+$(k,n)=(0,35)\mapsto(141718,175,270)$,
+$(1,30)\mapsto(97369,131,91)$, and
+$(2,25)\mapsto(53082,399,632)$.
+Every reachable vector is verified by two independent C++17 enumerators,
+cross-checked against the NetworkX graph atlas ($n=3,\dots,7$, all $k$)
+and nonisomorphic trees ($n=3,\dots,15$), and every finite extreme point
+is paired with an explicit graph witness in \texttt{data/graphs.jsonl.gz}.
+Finite H/V conversions use Normaliz together with rank checks modulo
+$65537$; the limiting polytopes $P^0$ and $P^*$ are verified independently
+via exact integer elimination over all bases.
+
+\paragraph{Lean~4.36.0 formalization.}
+The module \texttt{lean/TrackFour.lean} contains $22$ public
+declarations passing \texttt{lake build} and automated axiom auditing
+(\texttt{src/audit.py}) with zero \texttt{sorry}, zero
+\texttt{native\_decide}, and standard axioms only
+(\texttt{[propext, Classical.choice, Quot.sound]}):
+\begin{itemize}\raggedright
+  \item Graph-theoretic subset-excess necessity directly on
+    \texttt{SimpleGraph (Fin n)}: \texttt{parent}, \texttt{internal},
+    \texttt{internal\_bound}, \texttt{degree\_subset\_bound}.
+  \item Exact Theorem~\ref{thm:core_switch} crossing and residue-uniqueness
+    lemmas: \texttt{gap}, \texttt{gap\_strict}, \texttt{gap\_root},
+    \texttt{gap\_crossing}, \texttt{residue\_minimum},
+    \texttt{residue\_one}, \texttt{residue\_two}.
+  \item Analytic and arithmetic bounds for Theorem~\ref{thm:global_no_switch}
+    and the asymptotic diagram on $P^0$:
+    \texttt{tree\_penalty\_lt\_one}, \texttt{sparse\_penalty\_lt\_one},
+    \texttt{dense\_penalty\_lt\_one}, \texttt{dense\_excess\_bounds},
+    \texttt{max\_h\_ge\_s}, \texttt{asymptotic\_crossing\_root},
+    \texttt{asymptotic\_crossing\_lambda}, \texttt{U\_pos\_on\_interval},
+    \texttt{P22\_pos}, \texttt{P23\_pos}, \texttt{P33\_pos}.
+\end{itemize}
+We emphasize that the sufficiency proof of Theorem~\ref{thm:realize},
+the Normaliz module-generator computations in Theorem~\ref{thm:persist},
+the finite enumeration, and the remaining interval-enclosure checks in
+\texttt{src/signs.py} remain outside Lean.
+
+\paragraph{Relation to prior work and open directions.}
+The subcubic polyhedral classification~\cite{dusollier2025,bonte2026}
+provides the direct conceptual predecessor; ongoing pivoting algorithms
+for chemical graph polytopes~\cite{susen2026} offer a complementary
+computational line. Three natural problems remain open:
+\begin{enumerate}
+  \item Obtain complete (not merely lower-bound) eventual H-representations
+    of $P_{n,k}$ for fixed $k\in\{0,1,2\}$ and determine the exact
+    minimal period of the facet-count sequence.
+  \item Classify which prescribed $2$-cores admit a maximizer or minimizer
+    transition of $\EU_\lambda$ inside $(-1,0)$, extending
+    Theorem~\ref{thm:core_switch}.
+  \item Complete an end-to-end formalization of
+    Theorems~\ref{thm:realize}--\ref{thm:core_switch} and verified
+    rational certificate checking inside Lean~4.
+\end{enumerate}
+
+\section*{Declarations}
+
+\noindent\textbf{Data and code availability.} All Lean~4.36.0 sources,
+independent C++17 enumerators, Normaliz/interval verification scripts,
+archived vectors ($1{,}425{,}782$ records), graph witnesses, exact
+multi-index tables, SHA-256 manifests, and reproduction scripts are
+available at
+\url{https://github.com/aaddbda/chemical-degree4-polytope-lean}.
+
+\noindent\textbf{Funding.} This work received no external funding.
+
+\noindent\textbf{Competing interests.} The author declares no competing
+interests.
+
+\noindent\textbf{AI assistance.} AI tools were used to assist
+mathematical exploration, implementation, Lean~4 proof engineering, and
+manuscript preparation. The author checked all statements, proofs, and
+computational certificates and takes full responsibility for the content.
+
+\FloatBarrier
+{\small\raggedright\bibliographystyle{plain}\bibliography{refs}}
+
+\end{document}
